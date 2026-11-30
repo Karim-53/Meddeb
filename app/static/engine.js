@@ -281,6 +281,12 @@
      *  has no keepScreen. */
     keepScreen(on) { return this.call('android_keep_screen', {on: !!on}); }
 
+    /** P5.15 (v0.32; user, 2026-11-30: Meddeb sometimes missing from Android Auto): Settings › Phone › Android Auto's
+     *  facts -> {last_ms, last_version, last_cold, last_answer_ms, bucket, background_restricted, battery_ignored,
+     *  auto_version, error?, open_error?}; p = {open: 'battery' | 'details'} (its buttons) opens that Android page
+     *  first. The PC and the web have no androidAuto. */
+    androidAuto(p) { return this.call('android_auto_check', p || {}); }
+
     /** U1.17 (issue #14): Kotlin adds the phone's rows (Listen audio, the speech model, the app, the bug screenshots,
      *  the export copy) to Python's profile rows, and deletes the phone's kinds itself. */
     storage() { return this.call('android_storage'); }

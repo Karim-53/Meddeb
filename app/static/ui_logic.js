@@ -603,17 +603,20 @@
 
   // ---------------------------------------------------------------- U1.1c the mushaf's gestures
   /** A horizontal swipe on the mushaf (right to left book): finger to the right = next page, to the left = previous. */
+  /** #124 (v0.28; user, 2026-11-05: "if you are in 1 Quran page view then swiping left right switch to previous next
+   *  page as it is now. swiping down up also switch to previous next page. swiping down without releasing shows the
+   *  hint"): in Fit page a mostly vertical swipe: up (60 px) = the next page (+1); down, long (160 px) = the page before
+   *  (-1); else 0 (#140, v0.30: a shorter pull down no longer shows the hint). */
+  function swipeVertical(dx, dy) {
+    if (Math.abs(+dy) < 1.5 * Math.abs(+dx)) return 0;
+    if (+dy <= -60) return +1;
+    return +dy >= 160 ? -1 : 0;
+  }
+
   function swipePage(dx, dy, minPx) {
     const min = minPx || 60;
     if (Math.abs(dx) < min || Math.abs(dx) < 1.5 * Math.abs(dy)) return 0;
     return dx > 0 ? +1 : -1;
-  }
-
-  /** #40 (user, 2026-10-24: "the user pulls down on the white space, then we show him a hint from the end of previous
-   *  page"): a pull down on the mushaf: at least 60 px down, mostly vertical (|dy| >= 1.5 |dx|, so never the page
-   *  swipe), the mushaf scrolled to its top (top = its scrollTop when the finger came down: never a scroll back up). */
-  function pullDown(dx, dy, top, minPx) {
-    return +dy >= (minPx || 60) && Math.abs(+dy) >= 1.5 * Math.abs(+dx) && !(+top > 0);
   }
 
   /** #40: the pull up that puts the starter hint away (the same thresholds, upwards, wherever the mushaf is scrolled). */
@@ -655,25 +658,126 @@
 
   /** #108 (D11): the strip under the page's last line in the scrolling display modes: {page: n + 1, label: "Page n+1 ›"
    *  (a tap opens it), peek: Shown only (the next page's first line greyed under it; in Hidden and Blind it would be a
-   *  clue)}; none in Fit page (the page never scrolls: the swipe) nor after page 604. o = {page, fit, mode}. */
+   *  clue)}; none in Fit page (the page never scrolls: the swipe) nor after page 604. o = {page, fit, mode, ended}
+   *  (v0.25: Blind only once the page's last word shows, ended, and then attach: the next page continues below). */
   function nextStrip(o) {
     o = o || {};
     const n = Math.round(+o.page);
     if (!(n >= 1 && n < 604) || (o.fit !== 'width' && o.fit !== 'free')) return null;
-    return {page: n + 1, label: `Page ${n + 1} ›`, peek: o.mode === 'show'};
+    // (user, 2026-11-06, #124: "in page 5 … blind mode, I see a horizontal line saying page 6, no no nooooo. never!! …
+    // once I finish reciting the page 5 or reach the end of page 5 you then draw the horizontal line and continue rather
+    // than flipping the page"): in Blind no strip before the page's last word shows (o.ended); then the next page's
+    // words continue below it (attach), as they are recited
+    if (o.mode === 'blind') return o.ended ? {page: n + 1, label: `Page ${n + 1} ›`, peek: false, attach: true} : null;
+    // #140 (v0.30; user, 2026-11-07: "there is a preview at page end. I don't want preview at page end anymore in any
+    // view mode"): never a peek (0.23-0.29: Shown drew the next page's first line greyed under the label)
+    return {page: n + 1, label: `Page ${n + 1} ›`, peek: false};
   }
 
-  /** #108 (D11): the next page's lines the strip's peek draws (Shown) -> their numbers (n): its first line of words,
-   *  with the surah header and basmala before it when that page opens a surah (an empty line: skipped). lines = that
-   *  page's `lines` (U1.1b). */
-  function peekLines(lines) {
-    const out = [];
-    for (const ln of Array.isArray(lines) ? lines : []) {
-      if (!ln) continue;
-      if (ln.kind === 'words') { out.push(+ln.n); break; }
-      if (ln.kind === 'surah' || ln.kind === 'basmala') out.push(+ln.n);
+  /** #140 (v0.30; user, 2026-11-07: "no more swipe to the down to preview last page before recite (replace it by the
+   *  first click of the next button: it will show the last page preview with no error recorded and next clics will
+   *  show the error hint)"): is this press of ◂ / ⏮ the one that shows the starter hint and reveals nothing? Where
+   *  the hint is offered (starterHintAvailable: Blind, no word of the page visible), once per stay on a page
+   *  (previewed: the page whose first press already showed it), not while the sheet is shown, during a Review card
+   *  (its grey cue is the hint) or when the recitation is already under way (going: a running session with a word
+   *  recited, revealed or marked: the reciter comes from the page before), nor when the reading does not begin at
+   *  the page's first word (mid: a surah picked further down the page, a session begun mid-page: the end of the
+   *  page before is the wrong place, as cueStarterHint). o = {mode, visibleOnPage, page, previewed, shown, review,
+   *  going, mid}. */
+  function firstPressPreview(o) {
+    o = o || {};
+    if (o.review || o.shown || o.going || o.mid) return false;
+    const page = Math.round(+o.page);
+    if (!(page >= 1) || Math.round(+o.previewed) === page) return false;
+    return starterHintAvailable({mode: o.mode, visibleOnPage: o.visibleOnPage});
+  }
+
+  /** #140 (v0.31; user, 2026-11-07: "I need a smooth scroll like in the Al-quran app … the scrolling should be smooth
+   *  through different pages like in the video. variable with the finger scrolling speed"; #124, 2026-11-05: "going at
+   *  the end smoothly continue with next page and next surah (continuous scroll)"): the book scroll. Is the page drawn
+   *  with the pages around it, one scroll through the mushaf? In the scrolling display modes (Fit width, Own size), in
+   *  Shown and Hidden; never in Fit page (one page a screen: its swipes turn it), in Blind (#124: no line under a page
+   *  before its end is reached; the next page comes under a finished one, attachTurn) or during a review card (its
+   *  cue, its run-up and its rows are one page's). o = {fit, mode, review}. */
+  function bookScroll(o) {
+    o = o || {};
+    return (o.fit === 'width' || o.fit === 'free') && (o.mode === 'show' || o.mode === 'hide') && !o.review;
+  }
+
+  const BOOK_AHEAD = 2.5;   // #140: screens of text the book scroll keeps drawn above and under what the screen shows
+  const BOOK_AHEAD_MAX = 6; // … and on the side a fast scroll moves to: what it covers in a second, at most this
+  const BOOK_STEP = 4;      // … pages added at once on that side (at rest: one a frame)
+  const BOOK_KEEP = 3.5;    // … a page wholly further than this many screens from the screen is dropped
+  const BOOK_MAX = 16;      // … and never more pages than this at once
+  /** #140: the pages the book scroll draws next. o = {from, to: the pages drawn; page: the page shown (never dropped);
+   *  tops: the top of each drawn page in the scrolled text (px, from … to), bottom: the end of the last one;
+   *  scrollTop, view: the box's scroll position and height; last: the mushaf's last page (604); dir, ahead: where
+   *  the scroll moves (+1 on through the mushaf, -1 back, 0 at rest) and the screens of text it covers in a
+   *  second} -> {from, to}:
+   *  - a page that ends more than BOOK_KEEP screens above the screen, or begins as far under it, goes (on the side
+   *    the scroll moves to: only beyond what is kept ahead there);
+   *  - with less than BOOK_AHEAD screens of text drawn under the screen, the next page is asked for; above it, the
+   *    page before (one page a side and a call: each is read and drawn, then the scroll asks again). On the side a
+   *    fast scroll moves to, `ahead` screens instead (at most BOOK_AHEAD_MAX), and as many pages at once as are
+   *    lacking (their height taken as the drawn pages' mean), at most BOOK_STEP: a fling on a slow phone reached the
+   *    end of the drawn pages before the next one was there, one page a frame, and stopped dead there (the
+   *    emulator, v0.31: 3 pages instead of 6);
+   *  - at BOOK_MAX pages (very short pages on a tall screen) a side gets its page only by taking the other end's,
+   *    when that one is wholly off the screen and its side still keeps more text drawn than this one (so a page is
+   *    never given and taken back). */
+  function bookWindow(o) {
+    o = o || {};
+    let from = Math.round(+o.from), to = Math.round(+o.to);
+    const tops = (Array.isArray(o.tops) ? o.tops : []).map(Number);
+    if (!(from >= 1 && to >= from) || tops.length !== to - from + 1) return {from, to};
+    const first = from, page = Math.round(+o.page), last = Math.round(+o.last) || 604;
+    const view = Math.max(1, +o.view || 0), top = +o.scrollTop || 0, bottom = +o.bottom || 0;
+    const fast = Math.max(BOOK_AHEAD, Math.min(BOOK_AHEAD_MAX, +o.ahead || 0)), dir = Math.sign(+o.dir || 0);
+    const aheadDown = dir > 0 ? fast : BOOK_AHEAD, aheadUp = dir < 0 ? fast : BOOK_AHEAD;
+    const keepDown = Math.max(BOOK_KEEP, aheadDown + 1), keepUp = Math.max(BOOK_KEEP, aheadUp + 1);
+    const topOf = (p) => tops[p - first], endOf = (p) => (p - first + 1 < tops.length ? tops[p - first + 1] : bottom);
+    while (from < page && endOf(from) < top - keepUp * view) from++;
+    while (to > page && topOf(to) > top + view + keepDown * view) to--;
+    const above = top - topOf(from), below = endOf(to) - (top + view);   // the text drawn above / under the screen
+    const mean = Math.max(1, (bottom - tops[0]) / tops.length);   // a drawn page's height, about
+    const lacking = (px, moving) => (moving ? Math.max(1, Math.min(BOOK_STEP, Math.ceil(px / mean))) : 1);
+    let a = from, b = to;
+    if (below < aheadDown * view && to < last) {
+      if (b - a + 1 < BOOK_MAX) b = Math.min(last, a + BOOK_MAX - 1, b + lacking(aheadDown * view - below, dir > 0));
+      else if (a < page && endOf(a) <= top && above - (endOf(a) - topOf(a)) > below) { a++; b++; }
     }
-    return out;
+    if (above < aheadUp * view && from > 1) {
+      if (b - a + 1 < BOOK_MAX) a = Math.max(1, b - BOOK_MAX + 1, a - lacking(aheadUp * view - above, dir < 0));
+      else if (b === to && b > page && topOf(b) >= top + view && below - (endOf(b) - topOf(b)) > above) { b--; a--; }
+    }
+    return {from: a, to: b};
+  }
+
+  /** #140: how fast the book scroll moves, for bookWindow: prev = the look before ({t ms, v px/ms}), travel = the px
+   *  the text moved on screen since (+ on through the mushaf), now, view = the box's height -> {t, v: the speed
+   *  smoothed over two looks, dir: +1 / -1 beyond 0.2 px/ms else 0, ahead: the screens covered in a second}. */
+  function bookSpeed(prev, travel, now, view) {
+    const dt = prev && now > prev.t ? now - prev.t : 0;
+    const raw = dt > 0 && dt < 1000 ? (+travel || 0) / dt : 0;
+    const v = prev && dt > 0 && dt < 1000 ? 0.5 * (+prev.v || 0) + 0.5 * raw : raw;
+    return {t: now, v, dir: Math.abs(v) > 0.2 ? Math.sign(v) : 0, ahead: Math.abs(v) * 1000 / Math.max(1, +view || 0)};
+  }
+
+  /** #140: the page under the reading line: the last drawn page whose top is at or above y (px in the scrolled text;
+   *  the line: a third of the screen under its top). from = the first drawn page, tops as bookWindow's. With cur
+   *  (the page shown) and slack (px): the page shown stays while the line is less than slack into the page next to
+   *  it, either way (v0.31, the emulator: a recitation that had just gone on to page 604 ended with the line 25 px
+   *  above that page's top, and the page shown fell back to 603: the microphone's page was no longer the
+   *  reciter's). */
+  function bookPageAt(from, tops, y, cur, slack) {
+    const first = Math.round(+from), list = (Array.isArray(tops) ? tops : []).map(Number);
+    let p = first;
+    list.forEach((t, i) => { if (t <= +y) p = first + i; });
+    const c = Math.round(+cur), k = c - first, lee = +slack || 0;
+    if (!(lee > 0) || !(k >= 0 && k < list.length) || p === c) return p;
+    if (p === c - 1 && list[k] - +y < lee) return c;                              // the line just above the page shown
+    if (p === c + 1 && +y - list[k + 1] < lee) return c;                          // … just into the page after it
+    return p;
   }
 
   /** #40: the starter hint is offered in Blind while no word of the page is visible yet (said, revealed, final: with or
@@ -1039,6 +1143,31 @@
     const r = typeof id === 'string' && Object.prototype.hasOwnProperty.call(RECITER_ALIASES, id) ? RECITER_ALIASES[id] : id;
     return RECITER_IDS.includes(r) ? r : RECITER_IDS[0];
   }
+  /** #143 (v0.32): an ayah bound of the Page tab ("s:a": listen_plan's page tab `from` / `to`, a quick chip's range
+   *  across surahs cut where the recitation starts or ends): a surah 1-114 and one of its ayat (when chapters are known),
+   *  else null. */
+  function listenBound(v, chapters) {
+    const m = /^(\d{1,3}):(\d{1,3})$/.exec(typeof v === 'string' ? v.trim() : '');
+    if (!m) return null;
+    const s = +m[1], a = +m[2], ch = (chapters || []).find(c => +c.id === s);
+    return s >= 1 && s <= 114 && a >= 1 && (!ch || a <= +ch.verses_count) ? `${s}:${a}` : null;
+  }
+  const boundAt = (b) => { const [s, a] = b.split(':').map(Number); return s * 1000 + a; };
+  /** #143: the valid bounds a form carries: {from, to}, either or none. */
+  function listenBounds(f, chapters) {
+    const out = {}, lo = listenBound(f && f.from, chapters), hi = listenBound(f && f.to, chapters);
+    if (lo) out.from = lo;
+    if (hi) out.to = hi;
+    return out;
+  }
+  /** #143: the bounds the panel keeps while the boxes of the form's tab still hold the form's range (boxes = {surah,
+   *  ayah_from, ayah_to, page_from, page_to}, the selects' values): the Page tab its pages, Surah : Eyah (review c7) its
+   *  surah and ayat; an edited range is another range, uncut. */
+  function listenKeepBounds(form, boxes) {
+    const f = form || {}, b = boxes || {}, same = (k) => int(b[k], NaN) === +f[k];
+    const kept = f.tab === 'ayah' ? same('surah') && same('ayah_from') && same('ayah_to') : same('page_from') && same('page_to');
+    return kept ? listenBounds(f) : {};
+  }
 
   /** #93: the Reciter select's options [{id, label}] from listen_reciters ([{id, label, name}], B3.14): the ids this page
    *  knows, in the engine's order (a label missing: the id); none (an engine without the call, a broken answer): Yasser
@@ -1075,6 +1204,7 @@
     out.gap_s = clamp(int(f.gap_s, LISTEN_DEFAULT.gap_s), 0, GAP_MAX_S);
     out.v = LISTEN_DEFAULT.v;
     out.reciter = knownReciter(f.reciter);
+    Object.assign(out, listenBounds(f, chapters));   // #143: the Page tab's ayah bounds, when valid
     return out;
   }
 
@@ -1266,8 +1396,10 @@
   /** The `listen_plan` parameters of the form's current tab (B3.14), #93 with its reciter (a known id, else Yasser's). */
   function listenParams(form) {
     const reciter = knownReciter(form.reciter);
-    return form.tab === 'ayah' ? {tab: 'ayah', surah: form.surah, ayah_from: form.ayah_from, ayah_to: form.ayah_to, reciter}
-      : {tab: 'page', page_from: form.page_from, page_to: form.page_to, reciter};
+    // #143: the bounds on both tabs (review c7: on Surah : Eyah they stop Vary's margins at a cut edge)
+    return form.tab === 'ayah' ? Object.assign({tab: 'ayah', surah: form.surah, ayah_from: form.ayah_from, ayah_to: form.ayah_to},
+      listenBounds(form), {reciter})
+      : Object.assign({tab: 'page', page_from: form.page_from, page_to: form.page_to}, listenBounds(form), {reciter});   // #143
   }
 
   /** "= 18 plays" next to the repeat count (the range plays once, then `repeat` more times). */
@@ -1280,6 +1412,9 @@
     out.tab = target.tab === 'ayah' ? 'ayah' : 'page';
     if (target.page_from != null) { out.page_from = target.page_from; out.page_to = target.page_to != null ? target.page_to : target.page_from; }
     if (target.repeat != null) out.repeat = target.repeat;
+    // #143 (v0.32): a range across surahs cut at the recitation's first / last ayah: its bounds; none: none (the form's go)
+    delete out.from; delete out.to;
+    Object.assign(out, listenBounds(target));
     const p = target.plan;
     if (p && p.surah) { out.surah = p.surah; out.ayah_from = p.ayah_from; out.ayah_to = p.ayah_to; }
     return out;
@@ -1297,7 +1432,7 @@
   function listenFormFromPage(ayahs, page, form, surah) {
     const out = Object.assign({}, LISTEN_DEFAULT, form || {});
     const p = int(page, 0);
-    if (p >= 1) { out.page_from = p; out.page_to = p; }
+    if (p >= 1) { out.page_from = p; out.page_to = p; delete out.from; delete out.to; }   // #143: a new range, uncut
     const as = (Array.isArray(ayahs) ? ayahs : []).filter(a => a && +a.surah > 0 && +a.ayah > 0);
     if (!as.length) return out;
     const s = as.some(a => +a.surah === +surah) ? +surah : +as[0].surah;
@@ -1343,7 +1478,9 @@
   function inListenRange(form, w, page) {
     if (!form || !w) return false;
     if (form.tab === 'ayah') return +w.surah === +form.surah && +w.ayah >= +form.ayah_from && +w.ayah <= +form.ayah_to;
-    return +page >= +form.page_from && +page <= +form.page_to;
+    if (!(+page >= +form.page_from && +page <= +form.page_to)) return false;
+    const b = listenBounds(form), at = +w.surah * 1000 + +w.ayah;   // #143: cut at its ayah bounds
+    return (!b.from || at >= boundAt(b.from)) && (!b.to || at <= boundAt(b.to));
   }
 
   /** D3: what closing the panel gives back ("close without playing restores mode/page/scroll"). saved = {mode, page,
@@ -1364,17 +1501,89 @@
    *  microphone press waiting for the speech model (a start opens: seconds, a phone's download minutes). */
   function speakerButton(o) {
     o = o || {};
-    return !(o.searching || o.starting || o.pending || (o.running && !o.paused) || o.card || o.panel || o.bar === 'listen');
+    // #128 (v0.24): a card with its result (cardDone) shows it: its tap opens Listen on the card's segment
+    return !(o.searching || o.starting || o.pending || (o.running && !o.paused) || (o.card && !o.cardDone) || o.panel
+      || o.bar === 'listen');
+  }
+
+  // #115 (v0.25; user, 2026-11-06: "in the listen row, add another row of quick buttons: this page, this surah, last
+  // bloc I played, last last bloc I played, before before last bloc I played (with better names referring to the
+  // content …), Al-Kahf, Al-Mulk, AYATUL KURSI, YA SIN, AL Rahmen … you can scroll horizontally through them")
+  const LISTEN_FIXED = [['kahf', 18, 1, 110], ['mulk', 67, 1, 30], ['kursi', 2, 255, 255, 'Ayat al-Kursi'],
+    ['yasin', 36, 1, 83], ['rahman', 55, 1, 78]];
+  function rangeOnly(f) {
+    f = f || {};
+    return f.tab === 'page' ? Object.assign({tab: 'page', page_from: +f.page_from, page_to: +f.page_to}, listenBounds(f))   // #143
+      : {tab: 'ayah', surah: +f.surah, ayah_from: +f.ayah_from, ayah_to: +f.ayah_to};
+  }
+  /** #115 (v0.25): a range named by its content: "p. 12–15", "Al-Kahf" (a whole surah), "Al-Baqarah 255–257". */
+  function listenRangeName(f, chapters) {
+    const r = rangeOnly(f);
+    if (r.tab === 'page') {
+      const pages = r.page_from === r.page_to ? `p. ${r.page_from}` : `p. ${r.page_from}–${r.page_to}`;
+      // #143: "p. 293–305 (18:1–19:6)", "(from 18:1)", "(to 19:6)"
+      const cut = r.from && r.to ? `${r.from}–${r.to}` : r.from ? `from ${r.from}` : r.to ? `to ${r.to}` : '';
+      return cut ? `${pages} (${cut})` : pages;
+    }
+    const ch = (chapters || []).find(c => +c.id === r.surah), name = ch ? ch.name_simple : `Surah ${r.surah}`;
+    if (ch && r.ayah_from === 1 && r.ayah_to === +ch.verses_count) return name;
+    return r.ayah_from === r.ayah_to ? `${name} ${r.ayah_from}` : `${name} ${r.ayah_from}–${r.ayah_to}`;
+  }
+  /** #115 (v0.25): the shortcuts row: [{key, label, form}] (form: the range a press sets) in the user's order: this
+   *  page, this surah, the last 3 ranges played (newest first, named by their content), then Al-Kahf, Al-Mulk, Ayat
+   *  al-Kursi, Ya-Sin, Ar-Rahman; a range already in the row is not repeated. o = {page, surah, recent, chapters}. */
+  function listenShortcuts(o) {
+    o = o || {};
+    const chs = o.chapters || [], out = [], seen = new Set();
+    const add = (key, form, label) => {
+      const sig = JSON.stringify(rangeOnly(form));
+      if (seen.has(sig)) return;
+      seen.add(sig); out.push({key, label: label || listenRangeName(form, chs), form: rangeOnly(form)});
+    };
+    if (+o.page >= 1) add('page', {tab: 'page', page_from: +o.page, page_to: +o.page}, 'This page');
+    const ch = chs.find(c => +c.id === +o.surah);
+    if (ch) add('surah', {tab: 'ayah', surah: +ch.id, ayah_from: 1, ayah_to: +ch.verses_count}, 'This surah');
+    (Array.isArray(o.recent) ? o.recent : []).slice(0, 3).forEach((f, i) => {
+      if (f && (f.tab === 'page' || f.tab === 'ayah')) add('recent' + i, f);
+    });
+    for (const [key, s, a, b, label] of LISTEN_FIXED) add(key, {tab: 'ayah', surah: s, ayah_from: a, ayah_to: b}, label);
+    return out;
+  }
+  /** #115 (v0.25): the ranges played, newest first, at most 3, each once (settings.listen_recent). */
+  function listenRecent(list, form) {
+    const r = rangeOnly(form), sig = JSON.stringify(r);
+    return [r].concat((Array.isArray(list) ? list : []).filter(f => f && JSON.stringify(rangeOnly(f)) !== sig).map(rangeOnly)).slice(0, 3);
+  }
+
+  /** #127 (v0.28; user, 2026-11-05: "be sure that the Juz, Sajda, 1/4, 1/2 symbols are shown with the text"): the
+   *  mark before an ayah that opens a hizb quarter (۞) with its words: "Juz 2" (a juz opens there), "Hizb 5" (a hizb),
+   *  else ¼ ½ ¾ of the hizb; null for another ayah. a = the page's ayah entry {quarter, juz}. */
+  function quarterMark(a) {
+    if (!a || !(+a.quarter >= 1)) return null;
+    const q = +a.quarter, pos = (q - 1) % 4;
+    const label = +a.juz >= 1 ? `Juz ${a.juz}` : pos === 0 ? `Hizb ${(q - 1) / 4 + 1}` : ['', '¼', '½', '¾'][pos];
+    return {text: '۞', label, title: `${label === '¼' || label === '½' || label === '¾' ? label + ' of hizb ' + (Math.floor((q - 1) / 4) + 1) : label}`};
+  }
+
+  /** #126 (v0.28; user, 2026-11-05: "shaking the phone will either do the send feedback or replay with audio or
+   *  nothing … default is replay"): the shake's action from the settings: shake_action, else 0.12-0.27's shake_report
+   *  (ticked: feedback, else nothing set: the default); 'replay' | 'report' | 'none'. */
+  function shakeAction(saved) {
+    saved = saved || {};
+    if (['replay', 'report', 'none'].includes(saved.shake_action)) return saved.shake_action;
+    return saved.shake_report === true ? 'report' : 'replay';
   }
 
   // D3: the plays select (Repeat = plays − 1: settings.listen.repeat keeps its meaning for the car and the shortcuts);
   // the car's Repeat cycle (no repeat, 1, 3, 7, 17) is among them
-  const PLAYS = [1, 2, 3, 4, 5, 8, 10, 18, 20, 30, 50, 100];
-  /** D3: the plays select's options [{repeat, text: '×18'}], the form's own Repeat added when it is none of them. */
-  function playsOptions(repeat) {
-    const r = clamp(int(repeat, LISTEN_DEFAULT.repeat), 0, 999);
-    const plays = PLAYS.includes(r + 1) ? PLAYS : PLAYS.concat(r + 1).sort((a, b) => a - b);
-    return plays.map(n => ({repeat: n - 1, text: `×${n}`}));
+  // #115 (v0.24; user, 2026-11-06: "x1, x3, x5, x11, x19, x40 only")
+  const PLAYS = [1, 3, 5, 11, 19, 40];
+  /** D3: the plays select's options [{repeat, text: '×19'}]: only PLAYS (#115, v0.24). */
+  function playsOptions() { return PLAYS.map(n => ({repeat: n - 1, text: `×${n}`})); }
+  /** #115 (v0.24): a saved Repeat (the car's 17, an older choice) as the nearest of PLAYS (the larger on a tie). */
+  function snapRepeat(repeat) {
+    const plays = clamp(int(repeat, LISTEN_DEFAULT.repeat), 0, 999) + 1;
+    return PLAYS.reduce((best, n) => Math.abs(n - plays) <= Math.abs(best - plays) ? n : best, PLAYS[0]) - 1;
   }
 
   /** D3: the length in the panel's bar row, short: "≈ 3 min · total 1.1 hours" (one play, all the plays), "≈ 3 min"
@@ -2140,7 +2349,8 @@
     o = o || {};
     const ready = (q && Array.isArray(q.cards) ? q.cards : []).filter(c => c && !c.wait_until);
     const n = ready.length;
-    const show = reviewOn(o.features) && n > 0 && !o.card && !o.panel && o.bar !== 'listen'
+    // #115 (v0.24): also with Listen's panel or row (a tap hides them: onReviewBtnTap)
+    const show = reviewOn(o.features) && n > 0 && !o.card
       && !o.searching && !o.starting && !o.pending && !(o.running && !o.paused);
     return {show, count: n, text: n > 99 ? '99+' : String(n), card: ready[0] || null,
       title: `Review: ${n} card${n === 1 ? '' : 's'} ready — tap: the first one; long press: the Review list`};
@@ -2159,10 +2369,12 @@
   /** The cue drawn in place on the run-up's page (review_card's cue.lines, line numbers of `page`): the keys of the
    *  words on those lines that come before the run-up's first ayah `from` ({surah, ayah}); its first words, on the
    *  same line, are the user's to recite. */
-  function reviewCueKeys(page, lines, from) {
+  function reviewCueKeys(page, lines, from, floor) {
     const ws = page && Array.isArray(page.words) ? page.words : [];
     const want = new Set((lines || []).map(Number)), f = from || {};
-    const before = (w) => +w.surah < +f.surah || (+w.surah === +f.surah && +w.ayah < +f.ayah);
+    // (2026-11-06) floor {surah, ayah}: never a word before the recited run (plan's cue.floor)
+    const low = (w) => !floor || +w.surah > +floor.surah || (+w.surah === +floor.surah && +w.ayah >= +floor.ayah);
+    const before = (w) => (+w.surah < +f.surah || (+w.surah === +f.surah && +w.ayah < +f.ayah)) && low(w);
     const out = [];
     for (const ln of (page && page.lines) || []) {
       if (!want.has(+ln.n)) continue;
@@ -2321,14 +2533,12 @@
     }
     const busy = phase === 'starting' || phase === 'leaving';
     return {slots: [
-      {k: 'more', text: '⋯', on: phase !== 'leaving', title: 'Suspend, Bury, Review list'},
+      // #115 (v0.24; user, 2026-11-06: "the X of the review row will be more to the left"): ✕ first, as in Listen's row;
+      // #128 (v0.24): no ▶, the bar's speaker plays the card's segment once its result is there
       {k: 'exit', text: '✕', on: !busy, title: 'Leave review mode: the page stays as it is (a recitation goes on)'},
+      {k: 'more', text: '⋯', on: phase !== 'leaving', title: 'Bury until tomorrow, Previous card, Review list'},
       Object.assign({k: 'label', on: true}, label),
       {k: 'help', text: '?', on: !!r, title: 'How to learn this place: what went wrong, the similar passages, a method'},
-      // #83 (v0.20, D17): paused from outside (the notification, a watch): ▶ again, a press resumes it
-      {k: 'play', text: o.playing && !o.paused ? '■' : '▶', on: !!r,
-        title: o.playing && o.paused ? 'Resume the segment (paused from the notification or a watch)'
-          : o.playing ? 'Stop the segment' : 'Play from the hint to the last mistake again and again (0-4 more ayat at random, with the Listen pause)'},
       {k: 'again', text: '↻', on: phase === 'running' || !!r || phase === 'short',
         title: 'Again from the hint: recite this card once more (as practice)'},
       Object.assign({k: 'main'}, main)]};
@@ -2693,6 +2903,13 @@
     free: {icon: 'fitfree', name: 'Own size'}};
   const FONT_MAX = 72;       // Own size: at most 72 px (user, 2026-10-04)
   const FIT_CAP = 64;        // Fit page / Fit width never grow past 64 px (a wide PC window)
+  // #137 (v0.26; user, 2026-11-06: "page 299 and page 300, the font size is different while I was expecting all Quran
+  // text size to be the same across the whole book"): the widest Madani line of the whole mushaf, in em of the bundled
+  // Amiri Quran with the minimal word gaps (page 579: 993.8 px at 40 px, measured on all 604 pages; + 1 %)
+  const BOOK_LINE_EM = 25.1;
+  /** #137 (v0.26): the line width every page is fitted to (px at `ref`): the whole book's widest line, so every page
+   *  has the same size; a page measured wider still (another renderer) keeps its own, never cut. */
+  function bookMaxW(maxW, ref) { return Math.max(+maxW || 0, BOOK_LINE_EM * (+ref || 40)); }
   const LINE_EM = 1.95;      // one Madani line needs 1.95 em (the marks above / below)
 
   /** settings.fit, cleaned: 'page' (the 15 lines in the box, the default), 'width' or 'free'. */
@@ -3204,13 +3421,60 @@
    *  "Last copy: 2026-10-30 09:12, 6.8 MB (Download/Meddeb/<name>)." or "No copy yet.". Local time. */
   function sharedCopyLine(s) {
     if (!s || !(+s.last_ms > 0)) return 'No copy yet.';
-    const d = new Date(+s.last_ms), z = (n) => String(n).padStart(2, '0');
-    const when = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;
-    return `Last copy: ${when}, ${formatBytes(s.bytes)}${s.name ? ` (Download/Meddeb/${s.name})` : ''}.`;
+    return `Last copy: ${minuteText(+s.last_ms)}, ${formatBytes(s.bytes)}${s.name ? ` (Download/Meddeb/${s.name})` : ''}.`;
+  }
+  /** A time in milliseconds as the phone's local "yyyy-mm-dd HH:MM". */
+  function minuteText(ms) {
+    const d = new Date(ms), z = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;
   }
   // emulator check of 0.19 (2026-10-30): the copy a tick asks for is written on its own thread a few seconds later
   // (5.8 MB in 3.5 s): the page asks for the line again after these waits (ms), so it never stays at "No copy yet."
   const SHARED_COPY_RECHECK_MS = [5000, 20000];
+
+  // ---------------------------------------------------------------- P5.15 (v0.32) Settings › Phone › Android Auto
+  // user, 2026-11-30: "from time to time the meddeb app does not show up in the list of apps in Auto": Android's
+  // standby buckets (UsageStatsManager) in words; Samsung's sleeping apps end in rare or restricted
+  const AUTO_BUCKETS = new Map([[5, 'exempt (never held back)'], [10, 'active (in use now)'],
+    [20, 'working set (used regularly)'], [30, 'frequent (used often)'], [40, 'rare (Android may hold Meddeb back)'],
+    [45, 'restricted (Android holds Meddeb back)'], [50, 'never used']]);
+  const AUTO_ALLOW = 'Let Meddeb run in the background';
+  // Android's battery question is a dialog over Meddeb: the page stays visible (no visibilitychange at its answer), so
+  // after a press the page reads the facts again after these waits (ms) while Settings is shown
+  const AUTO_RECHECK_MS = [4000, 10000, 20000];
+
+  /** Kotlin's android_auto_check answer f ({last_ms (0 = never), last_cold, last_answer_ms, battery_ignored,
+   *  background_restricted, bucket, auto_version (null = not installed), error?, open_error?}) -> {lines, allow:
+   *  {label, disabled}}: the last car connection (when, whether Meddeb started for the car or was already running, how
+   *  long Android Auto waited for it), the battery (unrestricted = Android ignores Meddeb's battery optimization), the
+   *  background restriction, the standby bucket and Android Auto's version, each in plain words; a fact Kotlin did not
+   *  send is left out. The button "Let Meddeb run in the background" is greyed ("Already allowed") once the battery is
+   *  unrestricted. */
+  function androidAutoView(f) {
+    const lines = [];
+    f = f && typeof f === 'object' ? f : {};
+    if (f.error) lines.push(`Cannot read Android Auto's facts: ${f.error}`);
+    if (f.last_ms !== undefined && f.last_ms !== null) {
+      if (+f.last_ms > 0) {
+        const how = [];
+        if (f.last_cold === true) how.push('Meddeb started for the car');
+        else if (f.last_cold === false) how.push('Meddeb was already running');
+        const ms = f.last_answer_ms === null || f.last_answer_ms === undefined ? -1 : +f.last_answer_ms;
+        if (ms >= 0) how.push(`answered in ${ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`}`);
+        lines.push(`Last car connection: ${minuteText(+f.last_ms)}${how.length ? ` (${how.join(', ')})` : ''}`);
+      } else lines.push('Last car connection: never');
+    }
+    if (typeof f.battery_ignored === 'boolean') lines.push(`Battery: ${f.battery_ignored ? 'unrestricted' : 'optimized'}`);
+    if (typeof f.background_restricted === 'boolean') {
+      lines.push(`Background: ${f.background_restricted ? 'restricted' : 'allowed'}`);
+    }
+    if (typeof f.bucket === 'number') lines.push(`Standby: ${AUTO_BUCKETS.get(f.bucket) || `group ${f.bucket}`}`);
+    if (f.auto_version === null) lines.push('Android Auto: not installed');
+    else if (typeof f.auto_version === 'string' && f.auto_version) lines.push(`Android Auto: version ${f.auto_version}`);
+    if (f.open_error) lines.push(`Android's page did not open: ${f.open_error}`);
+    const allowed = f.battery_ignored === true;
+    return {lines, allow: {label: allowed ? 'Already allowed' : AUTO_ALLOW, disabled: allowed}};
+  }
 
   // ---------------------------------------------------------------- P5.16 / U1.18 the app update (issue #12, 2026-10-13)
   const UPDATE_OFFERED = new Set(['available', 'downloading', 'verifying', 'permission', 'ready', 'installing', 'failed']);
@@ -3218,7 +3482,7 @@
   // #32 review: About's auto update text per Kotlin step (update_state's auto_step); 'wait_background' / 'install' only
   // for a 'ready' download (updateView)
   const AUTO_STEP_TEXT = new Map([['wait_wifi', ' Auto update waits for Wi-Fi.'],
-    ['wait_session', ' Auto update waits for the end of the recitation.'], ['wait_listen', ' Auto update waits for Listen to stop.'],
+    ['wait_session', ' Auto update waits for the end of the recitation.'], ['wait_listen', ' Auto update waits while Listen plays.'],
     ['gave_up', ' Auto update gave up on this version: press Update.']]);
 
   /** Kotlin's update_state u -> {menu ('' = no line), required, show (About's block), text, notes, bar (null | 0-100),
@@ -3373,9 +3637,351 @@
     return Math.abs(Number(shown) - Number(saved)) < 1e-9 ? text(saved) : `${text(shown)} (now ${text(saved)})`;
   }
 
+  // ---------------------------------------------------------------- U1.22 (user, 2026-11-30: "a sort of next next next
+  // showing the different use-cases, also allowing to choose the size of the text etc. … keep having guidelines during
+  // the app that should stop showing after … maybe 5 times then you can show less and less if the button is being
+  // used"): the first-start tour and the tips. Every rule is here; the page only measures and draws (index.html: tipCtx,
+  // tipShow, tourDraw). The constants sit together so that the owner's trial can tune them.
+  const TIP_CAP = [5, 3, 1, 0];          // shows of a tip by the uses of its control (0, 1, 2, 3+)
+  const TIP_VET_CAP = 2, TIP_VET_BASIC_CAP = 1;   // a profile with history: twice at most, a basic tip once (lead, 2026-11-30)
+  const TIP_GAP_MIN = 360;               // 6 h between two shows, doubling with each show and use
+  const TIP_RUN_MAX = 3, TIP_DAY_MAX = 6, TIP_DAY_MAX_VET = 2;   // per page load, per day (a profile with history: 2)
+  const TIP_COOL_MS = 45000, TIP_CHAIN_MS = 2000, TIP_LIVE_MAX = 2, TIP_LIVE_WAIT_S = 10, TIP_SHOWN_MS = 1500;
+  const TIP_GRACE_MS = 600;              // a tap closes a tip only after this (the tap that made it come never does)
+  const TIP_LAST_DAY = 90, TIP_NEW_ONLY_DAY = 30;
+  const TOUR_STATES = ['due', 'offered', 'done', 'skipped'];
+  /** The keys a use of a control is counted under (index.html: tipUse; never in setMode, setFit, loadPage, start …). */
+  const TIP_USES = ['mic', 'micOff', 'cardMic', 'next', 'cardNext', 'nextHold', 'mode', 'fit', 'pinch', 'page', 'surah',
+    'dbl', 'tap', 'insert', 'bolt', 'marker', 'pill', 'pillHold', 'place', 'voice', 'listen', 'chip', 'play', 'lnow',
+    'lpause', 'revBtn', 'revStart', 'revHelp', 'revMain', 'revMore', 'menu', 'report', 'progLink', 'progSort',
+    'statsWin', 'statsChart', 'key', 'tourStart', 'tipsToggle'];
+  /** The tips, in their tie-break order: {id, anchor ('#id …': a CSS selector, its first match on screen; 'word:said' /
+   *  'word:red': a word of the page; 'dock:top' / 'dock:page': no arrow), when(c) (c: the page's tipCtx), text (a
+   *  string, {touch, keys} or {replay, report}; {mic} {next}: the bar's icons), use (TIP_USES), prio (1 first), basic
+   *  (the first steps), live (may show while the microphone is on or a search runs), max, minDay, chain (shown one after
+   *  the other, 2 s apart), rv (Review only), kind (that platform only), box (the bubble keeps off it too)}. */
+  const TIPS = [
+    // Recite, Blind with nothing shown (the owner's examples, one after the other: the text mode, the microphone, ◂)
+    {id: 'blind.mode', anchor: '#mode', when: (c) => c.idle && c.blindEmpty, use: ['mode'], prio: 1, basic: true, chain: 'blind',
+      text: "Blind shows nothing until you recite. To see the Qur'an, switch to Shown here."},
+    {id: 'blind.mic', anchor: '#start', when: (c) => c.idle && c.blindEmpty && c.startOk, use: ['mic'], prio: 1, basic: true,
+      chain: 'blind', text: 'If you can speak, tap here and start reciting from anywhere.'},
+    {id: 'blind.next', anchor: '#nextWord', when: (c) => c.idle && c.blindEmpty, use: ['next'], prio: 1, basic: true, chain: 'blind',
+      text: "If you can't speak, recite in your heart and show it word by word with this button."},
+    {id: 'blind.sheet', anchor: '#starterHint', when: (c) => c.starter && !c.live, use: ['next'], prio: 2,
+      text: "The end of the page before, to start you off. Press {next} again for this page's first word."},
+    // Recite, Hidden and Shown
+    {id: 'hide.blocks', anchor: '#nextWord', when: (c) => c.idle && c.mode === 'hide', use: ['next', 'dbl'], prio: 1, basic: true,
+      text: 'Grey blocks hide the words. {next} shows the next one; double tap a block to peek.'},
+    {id: 'show.mic', anchor: '#start', when: (c) => c.idle && c.mode === 'show' && !c.done && c.startOk, use: ['mic'], prio: 1,
+      basic: true, text: 'Tap here and recite from anywhere: Meddeb finds your place and follows you.'},
+    {id: 'show.modes', anchor: '#mode', when: (c) => c.idle && c.mode === 'show' && c.n >= 2, use: ['mode'], prio: 3, minDay: 1,
+      text: 'Know this page well? Hidden or Blind test your memory.'},
+    // the microphone
+    {id: 'mic.model', anchor: '#dlBar', when: (c) => c.dl, prio: 1, live: true, max: 1,
+      text: 'The speech model downloads once. This bar shows how far it is.'},
+    {id: 'mic.places', anchor: '#searchPanel button.place', box: '#searchPanel', when: (c) => c.srch && c.places >= 2,
+      use: ['place'], prio: 1, live: true, text: 'These places sound alike. Tap yours, or keep reciting until one is left.'},
+    {id: 'mic.notFound', anchor: '#surah', when: (c) => c.idle && c.notFound, use: ['surah', 'page'], prio: 2,
+      text: 'Not found? Pick the surah here, then tap {mic} again.'},
+    {id: 'mic.dbl', anchor: 'word:said', when: (c) => c.live && !c.card && c.said >= 5, use: ['dbl'], prio: 1, live: true,
+      text: 'Double tap a word to mark it as a mistake; double tap again to undo.'},
+    {id: 'mic.warn', anchor: '#warn', when: (c) => c.live && c.warnLong, prio: 2, live: true, max: 3,
+      text: 'What I hear does not match this page. Recite on, or turn to your page.'},
+    {id: 'mic.lag', anchor: '#lag', when: (c) => c.live && c.lag >= 1, prio: 3, live: true, max: 3,
+      text: 'Orange: slow down a little. Red: wait, Meddeb is catching up.'},
+    {id: 'mic.hint', anchor: '#nextWord', when: (c) => c.live && c.mode !== 'show' && c.hinted >= 1, prio: 3, live: true, max: 2,
+      text: 'With the microphone on, a word shown with {next} counts as a hint, in brown.'},
+    {id: 'mic.stop', anchor: '#start', when: (c) => c.live && c.said >= 30, use: ['micOff'], prio: 3, live: true,
+      text: 'Tap here to switch the microphone off. Your reading stays open and saves itself.'},
+    {id: 'voice', anchor: '#start', when: (c) => c.live && c.voice && c.said >= 10 && (c.u.mic || 0) >= 2, use: ['voice'],
+      prio: 3, live: true, minDay: 1, text: 'Stuck? Say «الكلمة التالية» for the next word. Help & tips lists the other phrases.'},
+    // the words, ◂, after a session
+    {id: 'heart.dbl', anchor: 'word:said', when: (c) => c.silent && c.said >= (c.card ? 1 : 3), use: ['dbl'], prio: 1,
+      text: 'Got a word wrong in your heart? Double tap it to mark the mistake.'},
+    {id: 'word.tap', anchor: 'word:red', when: (c) => (c.idle || c.silent) && c.red, use: ['tap'], prio: 1,
+      text: 'Tap a red word: what Meddeb heard, your recording, and buttons to fix the verdict.'},
+    {id: 'next.hold', anchor: '#nextWord', when: (c) => (c.idle || c.silent) && c.mode !== 'show' && (c.u.next || 0) >= 3,
+      use: ['nextHold'], prio: 2, text: 'A long press shows the rest of the ayah.'},
+    {id: 'pill', anchor: '#cMist', when: (c) => c.idle && c.done && c.mist >= 1, use: ['pill', 'pillHold'], prio: 2,
+      text: 'Your mistakes. Tap: this page only. Long press: the summary and past sessions.'},
+    {id: 'word.insert', anchor: 'word:said', when: (c) => c.idle && c.done && (c.u.dbl || 0) >= 1, use: ['insert'], prio: 3,
+      minDay: 1, text: 'Said a word that is not written? Long press the word after it, or double tap the gap.'},
+    {id: 'word.bolt', anchor: '#text .w > .ins', when: (c) => (c.idle || c.silent) && c.ins, use: ['bolt'], prio: 3,
+      text: 'A red ⚡ marks a word you said that is not written. Tap it to hear it.'},
+    {id: 'word.marker', anchor: '#text .ayah-end', when: (c) => c.idle && c.mode !== 'show', use: ['marker'], prio: 3, minDay: 2,
+      text: "Tap an ayah's number: it underlines the words that tell the next ayah."},
+    // the display, moving around, the menu
+    {id: 'fit', anchor: '#fitBtn', when: (c) => c.idle, use: ['fit'], prio: 3, minDay: 1,
+      text: 'Text too small or too big? This switches whole page, fit width and your own size.'},
+    {id: 'pinch', anchor: 'dock:page', when: (c) => c.idle && c.fit === 'free', use: ['pinch'], prio: 2,
+      text: {touch: 'Pinch with two fingers to resize the text.', keys: 'Ctrl + wheel resizes the text.'}},
+    {id: 'swipe', anchor: 'dock:page', when: (c) => c.idle && c.touch && c.fit === 'page', use: ['page'], prio: 3, basic: true,
+      minDay: 1, text: 'Swipe sideways to turn the page; swipe up for the next one.'},
+    {id: 'surah', anchor: '#surah', when: (c) => c.idle, use: ['surah', 'page'], prio: 3, minDay: 2,
+      text: 'Pick a surah here, or type a page number beside it.'},
+    {id: 'keys', anchor: 'dock:top', when: (c) => c.idle && c.keys, use: ['key'], prio: 3, minDay: 1, max: 1,
+      text: 'Keys: S microphone, N next word, H text mode, ← → pages. All in Help & tips.'},
+    {id: 'menu', anchor: '#menuBtn', when: (c) => c.idle && c.n >= 1, use: ['menu'], prio: 2, basic: true,
+      text: 'Progress, Review, Stats, Settings and Help & tips are in this menu.'},
+    // Listen
+    {id: 'listen.btn', anchor: '#listenBtn', when: (c) => c.idle && c.listenBtn && c.n >= 1, use: ['listen'], prio: 2,
+      text: 'To learn a new page, listen first: a reciter plays it as often as you need.'},
+    {id: 'listen.chips', anchor: '#lQuick button', when: (c) => c.panel && c.chips, use: ['chip', 'play'], prio: 1,
+      text: 'One tap fills the range from your progress; then ▶ plays it.'},
+    {id: 'listen.now', anchor: '#lNow', when: (c) => c.view === 'recite' && c.ls === 'playing' && !c.panel, use: ['lnow', 'lpause'],
+      prio: 3, text: 'The page follows the reciter. Tap here to change what plays; ❚❚ pauses.'},
+    // Review (the revision mode)
+    {id: 'rev.btn', anchor: '#reviewBtn', when: (c) => c.idle && c.revBtn, use: ['revBtn'], prio: 1, rv: true,
+      text: 'Words you often miss became cards. Tap: the first card. Long press: the list.'},
+    {id: 'rev.start', anchor: '#revList button[data-start]', when: (c) => c.view === 'review' && c.cards > 0, use: ['revStart'],
+      prio: 1, rv: true, text: "Start opens the card's page in Blind: recite on from where the grey lines end."},
+    {id: 'card.next', anchor: '#nextWord', when: (c) => c.card === 'running' && !c.cardMic && c.said === 0, use: ['cardNext'],
+      prio: 1, rv: true, text: 'Recite the card in your heart, and press here to check each next word.'},
+    {id: 'card.mic', anchor: '#start', when: (c) => c.card === 'running' && !c.cardMic && (c.sh['card.next'] || 0) >= 1,
+      use: ['cardMic'], prio: 2, rv: true, text: 'Prefer to recite aloud? Tap the microphone.'},
+    {id: 'card.result', anchor: '#revStrip [data-rv=help]', when: (c) => c.card === 'result', use: ['revHelp', 'revMain'], prio: 1,
+      rv: true, text: '? explains what went wrong and how to fix it. Next card goes on.'},
+    {id: 'card.more', anchor: '#revStrip [data-rv=more]', when: (c) => c.card === 'running' && (c.u.revStart || 0) >= 3,
+      use: ['revMore'], prio: 3, rv: true, text: '⋯ buries this card until tomorrow, goes back a card, or opens the list.'},
+    // Progress, Stats, Settings, the platforms
+    {id: 'prog.head', anchor: '#progHead', when: (c) => c.view === 'progress' && !c.progFresh, use: ['progLink'], prio: 2,
+      text: 'Your daily tasks: the oldest page, the weakest page and the next to learn. Tap one.'},
+    {id: 'prog.sort', anchor: '#progTable th button[data-col]', when: (c) => c.view === 'progress' && !c.progFresh
+      && (c.sh['prog.head'] || 0) >= 1, use: ['progSort'], prio: 3, minDay: 1, text: 'Tap a column title to sort your pages.'},
+    {id: 'stats.window', anchor: '#statsPaceWindow', when: (c) => c.view === 'stats', use: ['statsWin', 'statsChart'], prio: 3,
+      text: "Pace and finish date use this period. Tap the chart for one day's numbers."},
+    {id: 'settings.tips', anchor: '#tipsOn', when: (c) => c.view === 'settings', use: ['tipsToggle'], prio: 3, max: 1,
+      text: 'Tips like this one are turned off here.'},
+    {id: 'feedback', anchor: '#menuBtn', when: (c) => c.idle && c.n >= 2, use: ['report'], prio: 3, minDay: 3, max: 1,
+      text: 'Something wrong? ☰ › Send feedback prepares a short report for you to send.'},
+    {id: 'shake', anchor: 'dock:top', when: (c) => c.idle && c.shake && c.n >= 3, prio: 3, kind: 'android', max: 1,
+      text: {replay: 'Shake the phone three times: the reciter plays the ayah you are on.',
+        report: 'Shake the phone three times: Send feedback opens.'}},
+    {id: 'car', anchor: '#menuBtn', when: (c) => c.idle && c.n >= 3, prio: 3, kind: 'android', minDay: 3, max: 1,
+      text: 'Meddeb also works in the car with Android Auto: ☰ › Help & tips explains how.'},
+    {id: 'web.app', anchor: '#menuBtn', when: (c) => c.idle && c.n >= 2, prio: 3, kind: 'web', minDay: 3, max: 1,
+      text: 'Meddeb is also an Android app: ☰ › Download Android app.'},
+    {id: 'tour.offer', anchor: '#menuBtn', when: (c) => c.idle && c.tour === 'offered', use: ['tourStart'], prio: 1, max: 1,
+      text: 'New: a short tour of Meddeb in ☰ › Help & tips.'},
+  ];
+
+  /** The local day number of a time (tzMin: Date's getTimezoneOffset(), minutes west of UTC). */
+  function localDay(ms, tzMin) { return Math.floor((ms - (+tzMin || 0) * 60000) / 86400000); }
+
+  const tipInt = (v, lo, hi) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? clamp(n, lo, hi) : lo; };
+  const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  /** settings.tips -> the tips' state: none (or not an object) on a fresh profile = the tour due; on a profile that had
+   *  settings already = a veteran (no tour but its offer); v 1 cleaned (counters as integers in range, an unknown tour
+   *  -> done, ids not in TIPS kept for another version of the app); a newer format: as it is, read only (no tip, no
+   *  tour, nothing written). */
+  function tipsMigrate(raw, o) {
+    o = o || {};
+    const today = +o.today || 0, fresh = !!o.fresh;
+    const base = {v: 1, on: true, tour: fresh ? 'due' : 'offered', vet: !fresh, first: today, day: [today, 0], n: 0, s: {}, u: {}};
+    if (!isObj(raw)) return base;
+    if (Number(raw.v) > 1) return Object.assign({}, raw, {readOnly: true});
+    if (Number(raw.v) !== 1) return base;
+    const s = {}, u = {};
+    if (isObj(raw.s)) for (const [id, e] of Object.entries(raw.s)) {
+      if (Array.isArray(e)) s[id] = [tipInt(e[0], 0, 99), tipInt(e[1], 0, Number.MAX_SAFE_INTEGER), Number(e[2]) ? 1 : 0];
+    }
+    if (isObj(raw.u)) for (const [k, v] of Object.entries(raw.u)) u[k] = tipInt(v, 0, 3);
+    const first = Number.isInteger(raw.first) && raw.first >= 0 ? raw.first : today;   // kept (review c1: tipDue clamps)
+    const day = Array.isArray(raw.day) && raw.day.length === 2
+      ? [tipInt(raw.day[0], 0, Number.MAX_SAFE_INTEGER), tipInt(raw.day[1], 0, 99)] : [today, 0];
+    return {v: 1, on: typeof raw.on === 'boolean' ? raw.on : true, tour: TOUR_STATES.includes(raw.tour) ? raw.tour : 'done',
+      vet: raw.vet === true, first, day, n: tipInt(raw.n, 0, 9), s, u};
+  }
+  /** Help & tips › Show the tips again: every tip new again (the tour's state kept). */
+  function tipsReset(st, today) {
+    return Object.assign({}, st, {on: true, vet: false, first: today, day: [today, 0], s: {}, u: {}});
+  }
+  /** The uses that count for a tip: the sum of its keys', at most 3. */
+  function tipUses(st, tip) {
+    const u = (st && st.u) || {};
+    return Math.min(3, (tip.use || []).reduce((a, k) => a + (+u[k] || 0), 0));
+  }
+  function tipShows(st) {
+    const out = {};
+    for (const [id, e] of Object.entries((st && st.s) || {})) out[id] = e[0];
+    return out;
+  }
+  const withUses = (st, c) => (c.u && c.sh ? c : Object.assign({}, c, {u: c.u || (st && st.u) || {}, sh: c.sh || tipShows(st)}));
+  /** Is this tip due, the page load's own budget aside? Its shows by the uses of its control (5, 3, 1, never; on a
+   *  profile with history 2, a basic tip 1), 6 h apart doubling with each show and use, from its first day, after day
+   *  30 only a tip never shown, after day 90 none; then its situation (when). */
+  function tipDue(st, tip, c, nowMin) {
+    if (!st || !st.on || st.readOnly || !tip) return false;
+    c = withUses(st, c || {});
+    if ((tip.rv && !c.rv) || (tip.kind && tip.kind !== c.kind)) return false;
+    const [s, last, retired] = (st.s && st.s[tip.id]) || [0, 0, 0];
+    if (retired) return false;
+    const u = tipUses(st, tip);
+    let cap = Math.min(tip.max || TIP_CAP[0], TIP_CAP[u]);
+    if (st.vet) cap = Math.min(cap, tip.basic ? TIP_VET_BASIC_CAP : TIP_VET_CAP);
+    if (s >= cap) return false;
+    // review c1: a show stamped by a clock that was ahead (a future minute) blocks nothing; a first day after today (a
+    // clock set back since) is day 0: a wrong clock never ends the tips for good
+    if (s > 0 && last <= nowMin && nowMin - last < TIP_GAP_MIN * 2 ** (s - 1 + u)) return false;
+    const d = Math.max(0, c.today - st.first);
+    if (d < (tip.minDay || 0) || d > TIP_LAST_DAY || (d > TIP_NEW_ONLY_DAY && s > 0)) return false;
+    return !!tip.when(c);
+  }
+  /** v0.32 (the web app's check): ms until the cooldown after the last tip ends, so that a tip that fell due meanwhile
+   *  (Blind chosen 30 s after a tip) shows then without waiting for another event; null when no tip ended yet or the
+   *  cooldown is over. */
+  function tipWakeMs(run, nowMs) {
+    if (!run || !run.lastEnd) return null;
+    const left = run.lastEnd + TIP_COOL_MS - nowMs;
+    return left > 0 ? left : null;
+  }
+  /** The tip to show now, or null. run: the page load's {off, n, seen, lastEnd, chain, liveN, quietUntil, showing}.
+   *  One at a time, each once per page load; while the microphone is on (or a search runs) only live tips, 2 a session,
+   *  not in its first 10 s; else none under a toast; a quiet time after the start and after the tour; the next tip of a
+   *  chain just closed within 2 s (no budget, no cooldown: one explanation in three bubbles); else 3 per page load, 6 a
+   *  day (on a profile with history 2), 45 s after the last; the lowest prio, then the catalogue's order. */
+  function tipPick(st, c, run, nowMs) {
+    if (!st || !run || run.off || c.blocked || !st.on || st.readOnly || run.showing) return null;
+    c = withUses(st, c);
+    const nowMin = Math.floor(nowMs / 60000);
+    let list = TIPS.filter(t => !(run.seen && run.seen[t.id]) && tipDue(st, t, c, nowMin));
+    if (c.live || c.srch) {
+      list = list.filter(t => t.live);
+      if ((run.liveN || 0) >= TIP_LIVE_MAX || (c.live && (c.sessSec || 0) < TIP_LIVE_WAIT_S)) return null;
+    } else if (c.toast) return null;                          // a toast is up: wait
+    if (nowMs < (run.quietUntil || 0)) return null;
+    if (run.chain && nowMs - (run.lastEnd || 0) <= TIP_CHAIN_MS) {
+      const nx = list.find(t => t.chain === run.chain);
+      if (nx) return nx.id;                                   // the chain goes on
+    }
+    const today = st.day && st.day[0] === c.today ? st.day[1] : 0;
+    if (today >= (st.vet ? TIP_DAY_MAX_VET : TIP_DAY_MAX) || (run.n || 0) >= TIP_RUN_MAX) return null;
+    if (nowMs - (run.lastEnd || 0) < TIP_COOL_MS) return null;
+    list.sort((a, b) => a.prio - b.prio || TIPS.indexOf(a) - TIPS.indexOf(b));
+    return list.length ? list[0].id : null;
+  }
+  /** A tip stayed on screen 1.5 s: one show more (its time in minutes), one more today unless chained. */
+  function tipShown(st, id, nowMs, today, chained) {
+    const s = Object.assign({}, st.s), [n, , r] = s[id] || [0, 0, 0];
+    s[id] = [Math.min(99, n + 1), Math.floor(nowMs / 60000), r];
+    const day = chained ? st.day : [today, (st.day && st.day[0] === today ? st.day[1] : 0) + 1];
+    return Object.assign({}, st, {s, day});
+  }
+  /** A control used (key: TIP_USES) -> {st, changed} (at 3 nothing more is written). */
+  function tipUsed(st, key) {
+    const n = +((st.u || {})[key]) || 0;
+    if (n >= 3) return {st, changed: false};
+    return {st: Object.assign({}, st, {u: Object.assign({}, st.u, {[key]: n + 1})}), changed: true};
+  }
+  /** A tip closed: ✕ retires it, No more tips turns them all off; a tap, a timeout or a use change nothing more. */
+  function tipClosed(st, id, how) {
+    if (how === 'never') return Object.assign({}, st, {on: false});
+    if (how !== 'x') return st;
+    const s = Object.assign({}, st.s), [n, last] = s[id] || [0, 0];
+    s[id] = [n, last, 1];
+    return Object.assign({}, st, {s});
+  }
+  /** A recitation saved (no card, no car): the sessions counter, at most 9. */
+  function tipSession(st) { return Object.assign({}, st, {n: Math.min(9, (+st.n || 0) + 1)}); }
+  /** How long a tip stays: 7 s while the microphone is on, else its reading time within 7-14 s. */
+  function tipMs(text, live) { return live ? 7000 : clamp(3000 + 60 * String(text || '').length, 7000, 14000); }
+  /** A tip's text in this situation: its touch or keys variant, the shake's action; Review named only where it exists. */
+  function tipText(tip, c) {
+    const t = tip.text;
+    c = c || {};
+    let s = typeof t === 'string' ? t : 'touch' in t ? (c.touch ? t.touch : t.keys) : (c.shakeReport ? t.report : t.replay);
+    if (!c.rv) s = s.replace('Review, ', '');
+    return s;
+  }
+  /** The bubble's HTML: iconHtml's (escaped, {mic} {next} drawn), a phrase to say kept right to left («…»). */
+  function tipHtml(text, icons) {
+    return iconHtml(text, icons).replace(/«([^»]*)»/g, '«<bdi dir="rtl" lang="ar">$1</bdi>»');
+  }
+  const rectsMeet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  /** Where the bubble goes: a = its anchor's rect {left, top, right, bottom} (cx: where the arrow points, else its
+   *  centre), size = {w, h}, avoid = the rects it keeps off (the bars, a toast, the line being recited); pref 'dock':
+   *  under the rect, no arrow. Above an anchor in the lower half of the screen, below one in the upper half, else the
+   *  other side; never over the anchor (6 px around it), never off screen -> {x, y, side, ax, w}, or null (it waits). */
+  function tipPlace(a, size, vw, vh, avoid, pref) {
+    if (!a || !size) return null;
+    const w = Math.min(+size.w || 0, vw - 16), h = +size.h || 0, cx = a.cx != null ? a.cx : (a.left + a.right) / 2;
+    const x = clamp(cx - w / 2, 8, Math.max(8, vw - w - 8));
+    const near = {left: a.left - 6, top: a.top - 6, right: a.right + 6, bottom: a.bottom + 6};
+    const sides = pref === 'dock' ? ['dock'] : (a.top + a.bottom) / 2 > vh / 2 ? ['above', 'below'] : ['below', 'above'];
+    for (const side of sides) {
+      const y = side === 'above' ? a.top - 10 - h : a.bottom + 10;
+      if (y < 8 || y + h > vh - 8) continue;
+      const box = {left: x, top: y, right: x + w, bottom: y + h};
+      if (side !== 'dock' && rectsMeet(box, near)) continue;
+      if ((avoid || []).some(r => r && rectsMeet(box, r))) continue;
+      return {x, y, side, ax: clamp(cx - x, 14, Math.max(14, w - 14)), w};
+    }
+    return null;
+  }
+
+  /** The tour's steps on this platform: Review where it exists (rv), the car on Android. */
+  function tourSteps(o) {
+    o = o || {};
+    return ['welcome', 'size', 'practise', 'aloud', 'heart', 'mark', 'listen'].concat(o.rv ? ['review'] : [],
+      o.kind === 'android' ? ['car'] : [], ['ready']);
+  }
+  /** Next / Back / Skip on step i of n -> {i, close, result: 'done' after the last step, 'skipped'}. */
+  function tourNext(i, action, n) {
+    if (action === 'skip') return {i, close: true, result: 'skipped'};
+    if (action === 'back') return i > 0 ? {i: i - 1, close: false, result: null} : {i, close: true, result: 'skipped'};
+    return i + 1 < n ? {i: i + 1, close: false, result: null} : {i, close: true, result: 'done'};
+  }
+  /** The tour's card above a spotlight in the lower half of the screen, else below it (none: below). */
+  function tourCardSide(rect, vh) { return rect && (rect.top + rect.bottom) / 2 > vh / 2 ? 'top' : 'bottom'; }
+  /** Buttons and labels: 1, 1.15 or 1.3 (anything else: 1). */
+  function uiScale(x) { return +x === 1.15 || +x === 1.3 ? +x : 1; }
+  /** The tour's A− / A+: 2 px a step, whole px, from this page's Fit page size to FONT_MAX. */
+  function ownSizeStep(px, dir, min) {
+    return clamp(Math.round((+px || 0) + 2 * Math.sign(+dir || 0)), Math.ceil((+min || 9) - 1e-9), FONT_MAX);
+  }
+  const TOUR_TEXT = {
+    welcome: ['Welcome to Meddeb', "Meddeb listens while you recite the Qur'an from memory and marks the words you miss. Your "
+      + 'voice and your progress stay on this device. These {n} short steps show what you can do, on the real buttons.'],
+    size: ['A comfortable size', "This is your real page. Choose how the Qur'an and the buttons read best. Later: the display "
+      + 'button at the top, or Settings › Display.'],
+    practise: ['How do you want to practise?', 'Pick what suits you today. The selector at the top changes it at any time.'],
+    aloud: ['Recite aloud from memory', 'Press {mic} and recite from anywhere. Meddeb finds your place, turns to its page and '
+      + 'follows you; a missed word turns red. Press again to switch the microphone off: your reading saves itself.'],
+    heart: ['Recite in your heart', "Can't recite aloud, in a library or next to someone asleep? Recite in your heart and "
+      + 'press {next} to show each next word. A long press shows the rest of the ayah.'],
+    mark: ['Mark a mistake yourself', 'Double tap a word you got wrong: it turns red. Double tap again to undo. One tap shows '
+      + 'what Meddeb heard and plays your recording.'],
+    listen: ['Listen to memorise', '{speaker} plays a reciter over the range you choose, as often as you need, and the page '
+      + 'follows. One tap on Weak page, Learn page or Oldest page fills the range.'],
+    review: ['Review the words you miss', 'A word you miss twice in its last five readings becomes a card. On the days cards '
+      + 'are due, {cards} appears next to the microphone: recite the card in your heart, from where the grey lines end.'],
+    car: ['In the car', 'With Android Auto, Meddeb plays your listening and lets you recite hands-free; the voice commands '
+      + 'work there too.'],
+    ready: ['Ready', '☰ holds Progress (your daily tasks), Stats, Settings and Help & tips; this tour stays in Help & tips. '
+      + 'The first times you meet a button, a short tip explains it. Press {mic} and recite Al-Fatiha, or wherever you are.'],
+  };
+  const TOUR_MODEL_LINE = {android: 'The first press downloads the speech model once (about 130 MB).',
+    web: 'The first press downloads the speech model once.', http: 'The first press loads the speech model.'};
+  /** The practise step's cards: [mode, label]. */
+  const TOUR_MODES = [['show', 'Read along, Meddeb checks me'], ['hide', 'Revise, peeking when I am stuck'],
+    ['blind', 'Test my memory: nothing shows until I recite']];
+  /** A step's {title, body} (body: icon tokens for iconHtml): o = {n (the number of steps), kind, rv, mode}. */
+  function tourText(id, o) {
+    o = o || {};
+    const t = TOUR_TEXT[id];
+    if (!t) return null;
+    let body = t[1].replace('{n}', String(o.n || tourSteps(o).length));
+    if (id === 'aloud') body += ' ' + (TOUR_MODEL_LINE[o.kind] || TOUR_MODEL_LINE.http);
+    if (id === 'heart' && o.mode === 'show') body += ' ({next} appears in Hidden and Blind.)';
+    if (id === 'mark' && o.rv) body = body.replace('it turns red.', 'it turns red and comes back in Review.');
+    return {title: t[0], body};
+  }
+
   const api = {isMistake, sessionRemoveAction, lastOutcome, removeLabel, stateAfterMark, historyAfterMark, markWhen, swipePage,
-    pullDown, pullUp, starterHintAvailable, starterHintLines, cueStarterHint,
-    PULL_NEXT_PX, pullNext, pressOnScrollbar, turnLanding, nextStrip, peekLines, holdStep, holdToast,
+    pullUp, starterHintAvailable, firstPressPreview, starterHintLines, cueStarterHint,
+    bookScroll, bookWindow, bookPageAt, bookSpeed, BOOK_AHEAD, BOOK_AHEAD_MAX, BOOK_STEP, BOOK_KEEP, BOOK_MAX,
+    PULL_NEXT_PX, pullNext, swipeVertical, pressOnScrollbar, turnLanding, nextStrip, holdStep, holdToast,
     reviewOn, reviewCounters, reviewCardView, reviewCueKeys, reviewTargetLast, reviewNextState, reviewResultView,
     reviewAutoFinish, reviewAgainText, reviewResultText, reviewFlipText, reviewRegradeNeeded, skipMark, ayahLink, ayahLinkText,
     reviewSpanText, reviewTodayText, REVIEW_DAILY, reviewDaily, reviewNextCardOf, reviewWaitText, cardStopAction, silentReveal, revealToGroup, revealOutside, revealFloor, surahPickWins, hintsRead, hiddenCorrectRefused, sessionReadIt, modeMsg,
@@ -3387,17 +3993,17 @@
     DEFAULT_SORT, normalizeSortState, nextSortState, sortProgressRows, progressSurahLabels, progressGaps, learnedPie, daysAgoText,
     statusLabel, summaryVerdict, shownHeard, readingText, insLines, insView, gapAt, wordAt, DRAG_FLICK_MS, DRAG_CLICK_MS, DRAG_MIN_PX, dragInsertAt, shouldFollowCursor, isOutsideTap,
     mergeIndexMap,
-    LISTEN_DEFAULT, RECITER_IDS, reciterOptions, clampListenForm, listenParams, playsText, listenFormFromTarget, nowPlayingText, linkLicenceFiles, centreLines,
+    LISTEN_DEFAULT, RECITER_IDS, reciterOptions, clampListenForm, listenBound, listenBounds, listenKeepBounds, listenParams, playsText, listenFormFromTarget, nowPlayingText, linkLicenceFiles, centreLines,
     listenOptionsOn, listenPlayOptions, mulberry32, passShape, marginSteps, passClips, fadeVolume, migrateListenForm,
     mixIndex, passClip, passPlan, clipSrc,
     listenEstimate, formatDuration, listenDurationText,
-    modelStep, modelDownloadView, toastMs, readingMs, statsSeriesSince, statsWindowSeries, statsWindowSlope, reviewRowView, reviewSegment, reviewHelpBlocks, adoptsCarSession, startAfterModel, startPlan, wordVisible, modeChangeEffect, levelClass, newLearnedLine, toFixLine, statsTodayLines,
+    modelStep, modelDownloadView, toastMs, readingMs, statsSeriesSince, statsWindowSeries, statsWindowSlope, reviewRowView, snapRepeat, bookMaxW, BOOK_LINE_EM, LINE_EM, reviewSegment, reviewHelpBlocks, adoptsCarSession, startAfterModel, startPlan, wordVisible, modeChangeEffect, levelClass, newLearnedLine, toFixLine, statsTodayLines,
     progressChecks, learnLockReason, progressFresh, progressLines, progressGuide,
     COMPUTE_RETRY_MS, transientError, computeQuietly, computeErrorNote, dayText, averageWindowText, slopeText, finishText, PACE_WINDOWS, normalizePaceWindow, detectionLines,
     paceWindowText, paceLines, averageLines, STATS_LINES, STATS_CHART, statsChartSvg,
     statsPointAt, statsPointText, LISTEN_ON, barMode, modeStopsListen,
     listenRow, listenFollow, speakerButton, reviewButtonView, playingHas,
-    listenFormFromPage, listenPreviewTarget, followRangeEnd, inListenRange, listenPanelClose, playsOptions, listenLengthText, listenChipText,
+    listenFormFromPage, listenPreviewTarget, followRangeEnd, inListenRange, listenPanelClose, quarterMark, shakeAction, playsOptions, listenShortcuts, listenRecent, listenRangeName, listenLengthText, listenChipText,
     quickChips, quickChipView,
     versionsText, FITS, FONT_MAX, normalizeFit, nextFit, fitInfo, fitFont, textWidthCap, pinchFont, voiceAction, cueSteps,
     revealedRange, revealIndices, revealScroll, joinsPrevious, writtenGroups, writtenText, groupView,
@@ -3405,9 +4011,13 @@
     defaultOwnSize, pinchStep, WHEEL_GAP_MS, wheelStep, wheelPixels, sizeToast, CLICK_PEAK,
     LONG_PRESS_MS, LONG_PRESS_SLOP, pressStep, summaryNav, summaryHead, reportToast,
     formatBytes, STORAGE_MAIN, STORAGE_OTHER, storageView, storageConfirmText, storageDoneText,
-    EXPORT_KINDS, exportChoices, sharedCopyLine, SHARED_COPY_RECHECK_MS,
+    EXPORT_KINDS, exportChoices, sharedCopyLine, SHARED_COPY_RECHECK_MS, androidAutoView, AUTO_RECHECK_MS,
     updateView, updateToast, updateConfirm, autoUpdateAfter,
-    THRESHOLD_CURVE, THRESHOLD_MIN, THRESHOLD_MAX, thresholdPR, clampThreshold, thresholdLabel};
+    THRESHOLD_CURVE, THRESHOLD_MIN, THRESHOLD_MAX, thresholdPR, clampThreshold, thresholdLabel,
+    TIP_CAP, TIP_VET_CAP, TIP_VET_BASIC_CAP, TIP_GAP_MIN, TIP_RUN_MAX, TIP_DAY_MAX, TIP_DAY_MAX_VET, TIP_COOL_MS, TIP_CHAIN_MS,
+    TIP_LIVE_MAX, TIP_LIVE_WAIT_S, TIP_SHOWN_MS, TIP_GRACE_MS, TIP_USES, TIPS, localDay, tipsMigrate, tipsReset, tipUses, tipDue,
+    tipPick, tipWakeMs, tipShown, tipUsed, tipClosed, tipSession, tipMs, tipText, tipHtml, tipPlace, tourSteps, tourNext, tourCardSide,
+    uiScale, ownSizeStep, TOUR_MODES, tourText};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MeddebLogic = api;
 })(typeof window !== 'undefined' ? window : this);

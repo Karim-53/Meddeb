@@ -290,6 +290,20 @@ Contents
 - Notes: credit shown in Listen: "Recitation (Meddeb selection): Islam Sobhi (mp3quran.net)", with the selection's
   other sources. The file is not re-hosted; re-hosting it would need the rights holders' permission.
 
+### Recitation by Mishary Alafasy (mp3quran.net)
+
+- Version: one MP3 file per surah, 128 kbps; Meddeb plays Juz' Amma, 078.mp3 to 114.mp3 (since #142, 2026-11-30:
+  the recording of the user's Juz' Amma file; EveryAyah's Alafasy files above are another recording)
+- SPDX: NOASSERTION. mp3quran.net publishes the files for listening and download and states no licence.
+- Copyright: recitation by Mishary Rashid Alafasy; files published by mp3quran.net
+- Source: https://cdn.mp3quran.net/audio/mishary-alafasy/r1/ (078.mp3 to 114.mp3)
+- Ships in: not in the APK nor in any Meddeb repository. Listen's "Meddeb selection" plays time ranges of these
+  files (Meddeb's own ayah times, D4.11); Android keeps what it fetches in the app's own storage, for the user's own
+  offline listening; PC app and web app: streamed from mp3quran.net directly.
+- Licence text: none bundled (none published)
+- Notes: credit shown in Listen: "Recitation (Meddeb selection): Mishary Alafasy (mp3quran.net)", with the
+  selection's other sources. The files are not re-hosted; re-hosting them would need the rights holders' permission.
+
 ### Recitation by Yasser Salamah, Hadr (archive.org)
 
 - Version: one MP3 file per surah, 64 kbps CBR, all 114 surahs (TvQuran.com's copy, item nordarby_20150917_1806,
@@ -366,14 +380,15 @@ Contents
 ### Ayah timings of the Meddeb selection's surah files (selection_timings.json)
 
 - Version: format 1, computed on 2026-11-01 by tools/build_selection_timings.py (D4.11, #93): Islam Sobhi's Maryam
-  (mp3quran.net) and Yasser Salamah's Hadr Taha, Yasin and Ar-Rahman (archive.org)
+  (mp3quran.net) and Yasser Salamah's Hadr Taha, Yasin and Ar-Rahman (archive.org); since 2026-11-30 (#142) also
+  Mishary Alafasy's Juz' Amma, 78-114 (mp3quran.net)
 - SPDX: LicenseRef-NPL-1.1 (computed with Meddeb's live tracker on the fastconformer-quran model: an output of
   the model, a "Derivative" in the sense of NPL-1.1 §1) AND NOASSERTION (derived from the audio files, see the
   entries above)
-- Copyright: computed by Meddeb from the recitations by Islam Sobhi and Yasser Salamah with fastconformer-quran by
-  Muno459 / Quran-Lab
+- Copyright: computed by Meddeb from the recitations by Islam Sobhi, Yasser Salamah and Mishary Alafasy with
+  fastconformer-quran by Muno459 / Quran-Lab
 - Source: tools/build_selection_timings.py (source repository) over the files named in the entries above
-- Ships in: Android app and web app (recite/data/selection_timings.json, about 50 KB) and PC app (source
+- Ships in: Android app and web app (recite/data/selection_timings.json, about 215 KB) and PC app (source
   repository). No audio: each ayah's and the basmala's start and end in ms of the surah file.
 - Licence text: licenses/npl_1_1_fastconformer_quran.txt (the model's licence, under which the file is shipped)
 - Notes: shipped non-commercially, with no profit (NPL-1.1 §3), with the credits of the model (fastconformer-quran
