@@ -24,19 +24,23 @@
  ],
  "page_url": "https://karim-53.github.io/Meddeb/download.html",
  "beta": {
-  "version_code": 31,
-  "version_name": "0.31",
-  "apk_url": "https://github.com/Karim-53/Meddeb/releases/download/android-v0.31/meddeb_v0.31.apk",
-  "size": 46379048,
-  "sha256": "02a4a50fb8ac21e9073891cc7532bfa00833bf04fd56691de573b8ea2ad9de4b",
+  "version_code": 32,
+  "version_name": "0.32",
+  "apk_url": "https://github.com/Karim-53/Meddeb/releases/download/android-v0.32/meddeb_v0.32.apk",
+  "size": 46424784,
+  "sha256": "263a657a31ea1d3680111a1b63bffbe93a546b59e903cc443a1cb150fa52d73e",
   "cert_sha256": "89d3b527fedb596979bb4026a37e42147d0447db5b3064b1e13eb7b2cbdb2878",
   "min_sdk": 26,
   "min_version_code": 0,
-  "released": "2026-11-23",
+  "released": "2026-11-30",
   "notes": [
-   "New: in Fit width and Own size, Shown and Hidden are one continuous scroll through the pages, at the speed of your finger, with a thin \"Page n\" line above each page.",
-   "Change: there, the page number at the top follows the page you read once the scroll rests, and a tap or a long press works on any page on screen.",
-   "Change: there, a recitation goes on to the next page without a jump: the text simply scrolls on."
+   "New: a short tour at the first start shows what Meddeb can do on the real buttons and lets you choose the text size, the button size and the text mode.",
+   "New: during the first days, short tips point at a button when it helps (in Blind on an empty page, while reciting, in Listen, in Review); each shows a few times and less once you use it.",
+   "New: Help & tips can start the tour again or show the tips again; Settings > Display can turn the tips off and make the buttons larger.",
+   "Fix: Meddeb selection plays Mishary Alafasy's Juz' Amma from the recording you know (mp3quran.net), not another recording of his.",
+   "Fix: Weak page and Oldest page start at the first ayah you ever recited on the page and stop at the last one, never before.",
+   "New: Settings > Phone > Android Auto shows what may keep Meddeb out of the car's list and can let Meddeb run in the background.",
+   "Change: Meddeb answers Android Auto sooner after a cold start and keeps a small car log, so a drive where it is missing can be explained."
   ]
  }
 }
