@@ -24,24 +24,26 @@
  ],
  "page_url": "https://karim-53.github.io/Meddeb/download.html",
  "beta": {
-  "version_code": 33,
-  "version_name": "0.33",
-  "apk_url": "https://github.com/Karim-53/Meddeb/releases/download/android-v0.33/meddeb_v0.33.apk",
-  "size": 46442564,
-  "sha256": "e1c1884109266ffce3cb102ce77baf143b157c8a734e87f168213f35b6cec35b",
+  "version_code": 34,
+  "version_name": "0.34",
+  "apk_url": "https://github.com/Karim-53/Meddeb/releases/download/android-v0.34/meddeb_v0.34.apk",
+  "size": 46455064,
+  "sha256": "069b0d72738944528b536083c970a847d68d326f51b94623898a664401b80a76",
   "cert_sha256": "89d3b527fedb596979bb4026a37e42147d0447db5b3064b1e13eb7b2cbdb2878",
   "min_sdk": 26,
   "min_version_code": 0,
-  "released": "2026-12-11",
+  "released": "2026-12-17",
   "notes": [
-   "New: Listen remembers what you played: \"Last played\" is the first shortcut, and after a listening the panel opens again on the range you just heard.",
-   "New: when Android closes Meddeb in the background during a recitation, Meddeb opens again on that page with your marks, and the microphone goes on from there.",
-   "Fix: Meddeb starts faster: it no longer reads every saved session at each start (several seconds with a long history).",
-   "Fix: the start screen's text no longer moves, and \"first start after an install or an update\" shows only on such a start.",
-   "Fix: Meddeb uses much less memory: a lighter start, and the speech model leaves memory after 30 s in the background. It also stays open when Android frees the page's memory.",
-   "Fix: dark mode, a keyboard that connects or a change of the display size no longer restart the page.",
-   "Change: one vocabulary: \"recite silently\" replaces \"read in your mind\", and the app says \"tap\", never \"click\".",
-   "Fix: clearing the page number no longer jumps to page 1."
+   "New: the guided tour is interactive: each step lets you try the real button (microphone, next word, double tap, Listen, menu). Start it any time from the menu: Guided tour.",
+   "New: Help explains the colours of a word on one line of seven words, from never missed to fixed. The tour shows the same line.",
+   "Change: Help opens as numbered sections: tap a title to open it.",
+   "Change: tips stay until you tap, and move with the page when you scroll. After the tour, a tip only reminds you of a button you never used.",
+   "Fix: the word's panel: its Close button stays in place, the history has a scrollbar and no longer jumps back to the top while you read it.",
+   "Fix: the next-word button shows that it was pressed, ignores a second press while it works, and stays fast after a long silence.",
+   "Fix: the small bar next to the microphone no longer fills during a silence after a word you skipped.",
+   "Fix: in Blind, next word first shows what you missed at the end of the page kept above.",
+   "Change: days since a reading stop at 30+, and Al-Fatiha shows its real number of days, in green.",
+   "Fix: Start the tour no longer asks you to switch the microphone off first: it ends the recitation for you."
   ]
  }
 }
