@@ -277,6 +277,22 @@ Contents
   after the QuranicAudio credit above. The files are not re-hosted; re-hosting them would need the rights holders'
   permission.
 
+### Recitation by Yasser Al-Dossary (mp3quran.net)
+
+- Version: his murattal surah files on mp3quran.net (server r1); Meddeb plays Al-Anfal (8, 192 kbps) and Al-Hujurat
+  (49, 128 kbps), two files without ticks from start to end (tools/scan_audio_ticks.py, 2026-12-20)
+- SPDX: NOASSERTION. mp3quran.net states no licence.
+- Copyright: recitation by Yasser Al-Dossary; files published by mp3quran.net
+- Source: https://cdn.mp3quran.net/audio/yasser-dosari/r1/SSS.mp3
+- Ships in: not in the APK nor in any Meddeb repository. Listen plays time ranges of these two files (Meddeb's own
+  ayah times, recite/data/yasser_mp3quran_timings.json.gz), the whole surah from this one recording (#150: the
+  other sources mix recordings in these surahs); Android keeps what it fetches in the app's own storage, for the
+  user's own offline listening; PC app and web app: streamed from mp3quran.net directly.
+- Licence text: none bundled (none published)
+- Notes: credit shown in Listen: "his mp3quran.net recording for a whole surah where the others mix recordings",
+  after the QuranicAudio credit above. The files are not re-hosted; re-hosting them would need the rights holders'
+  permission.
+
 ### Recitation by Islam Sobhi (mp3quran.net)
 
 - Version: one MP3 file per surah; Meddeb plays Maryam (19), https://cdn.mp3quran.net/audio/islam-sobhi/r1/019.mp3
