@@ -24,18 +24,19 @@
  ],
  "page_url": "https://karim-53.github.io/Meddeb/download.html",
  "beta": {
-  "version_code": 36,
-  "version_name": "0.36",
-  "apk_url": "https://github.com/Karim-53/Meddeb/releases/download/android-v0.36/meddeb_v0.36.apk",
-  "size": 46492880,
-  "sha256": "abeeb744ab220cc1eb59574753ca7ae35c5c31d24b485e6298fcef299a5718c4",
+  "version_code": 37,
+  "version_name": "0.37",
+  "apk_url": "https://github.com/Karim-53/Meddeb/releases/download/android-v0.37/meddeb_v0.37.apk",
+  "size": 46495564,
+  "sha256": "5b92a05cefe9beb15f8212574da56f5448418aa65139e8c5663f7bdcd2854e1e",
   "cert_sha256": "89d3b527fedb596979bb4026a37e42147d0447db5b3064b1e13eb7b2cbdb2878",
   "min_sdk": 26,
   "min_version_code": 0,
   "released": "2026-12-21",
   "notes": [
-   "New: Ask Meddeb: one tap, then say what to play: surah Taha, page 300, my weak page, pause, resume, next, stop. Long-press the Meddeb icon, or add the Quick Settings tile.",
-   "Fix: Meddeb now frees the speech model's memory 30 s after you leave it with nothing open, as 0.33 meant to."
+   "Change: Ask Meddeb pauses Listen while it listens, so your request is heard over the recitation; Listen goes on after it unless you asked to pause or stop.",
+   "New: Ask Meddeb takes longer requests too: \"pause the playing\", \"stop the music\", \"next one\", \"resume the playing\".",
+   "Fix: Ask Meddeb finds a surah's name when the phone writes it oddly, such as \"alcaf\" for Al-Kahf or \"yaseen\" for Ya-Sin."
   ]
  }
 }
