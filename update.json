@@ -1,42 +1,26 @@
 {
  "format": 1,
  "app_id": "io.github.karim53.meddeb",
- "version_code": 20,
- "version_name": "0.20",
- "apk_url": "https://github.com/Karim-53/Meddeb/releases/download/android-v0.20/meddeb_v0.20.apk",
- "size": 45566921,
- "sha256": "250e31f4c62b318acc1a6b6577dc8fd3a5e3ca434e24affcc9ef72338c852b43",
+ "version_code": 37,
+ "version_name": "0.37",
+ "apk_url": "https://github.com/Karim-53/Meddeb/releases/download/android-v0.37/meddeb_v0.37.apk",
+ "size": 46495564,
+ "sha256": "5b92a05cefe9beb15f8212574da56f5448418aa65139e8c5663f7bdcd2854e1e",
  "cert_sha256": "89d3b527fedb596979bb4026a37e42147d0447db5b3064b1e13eb7b2cbdb2878",
  "min_sdk": 26,
  "min_version_code": 0,
- "released": "2026-10-31",
+ "released": "2026-12-21",
  "notes": [
-  "New: Listen has a Reciter choice: Yasser Al-Dossary (default), Yasser Salamah, Mishary Alafasy or Fares Abbad.",
-  "Fix: the high-pitched ticking heard in some of Yasser Al-Dossary's audio files (Taha 47-135 and others) is filtered out.",
-  "New: About > Updates can follow Beta versions (every update); unticked, Meddeb offers only the stable versions.",
-  "New: press the microphone while the speech model is still loading: Meddeb listens at once and catches up once ready.",
-  "Change: updates download much less, and the speech model and reciters' audio are kept in Android's cache.",
-  "Change: Review: a failed card comes back after 45 min; cards on neighbouring ayat are one card; new button order.",
-  "New: Listen shows how long the range plays; pause between plays 6 s, a 3 s fade-out; Review's play follows Repeat.",
-  "Change: the alarm threshold is a slider with precision and recall; Optimize sits under the speech model.",
-  "Change: the bar reads search, microphone, next ayah, next word; hint buttons turn pale green when a press counts as read.",
-  "Change: wider messages with an X; Blind's empty ayah sign; Stats and Progress reordered; Al-Fatiha leaves the Manzil."
+  "New: a guided tour at the first start lets you try the real buttons and choose the text size and mode; Help opens as numbered sections with pictures.",
+  "Change: one microphone button finds where you are and starts the recitation there; Listen is a row above the Recite bar, with shortcuts and Last played.",
+  "New: Ask Meddeb: one tap, then say what to play: surah Taha, page 300, my weak page, pause, next, stop. Long-press the Meddeb icon or add the Quick Settings tile.",
+  "New: Listen has more reciters (Al-Sudais, a Mix, Meddeb selection) and plays x1 to x40; Yasser Al-Dossary plays from clean recordings with no ticks.",
+  "New: Review cards for similar ayah openings, a helper that lists the similar places, and Cards a day; a card ends by itself once its last word is read.",
+  "Change: Fit width and Own size scroll through the pages without a break; Blind keeps the pages you recited above; every page has the same text size.",
+  "New: hizb quarter, juz and sajda marks; tap an ayah's number to underline the words that tell which ayah comes next; a long press marks an insertion.",
+  "Fix: Meddeb starts faster, uses much less memory, and opens again on your word when Android closed it during a recitation.",
+  "Fix: a word is compared with what was heard more strictly, two swapped words are a mistake, and Meddeb learns from your corrections to raise fewer false alarms.",
+  "New: in the car, the voice assistant can ask Meddeb for a surah, your last reading or to start reciting; Settings > Phone > Android Auto explains a missing Meddeb."
  ],
- "page_url": "https://karim-53.github.io/Meddeb/download.html",
- "beta": {
-  "version_code": 37,
-  "version_name": "0.37",
-  "apk_url": "https://github.com/Karim-53/Meddeb/releases/download/android-v0.37/meddeb_v0.37.apk",
-  "size": 46495564,
-  "sha256": "5b92a05cefe9beb15f8212574da56f5448418aa65139e8c5663f7bdcd2854e1e",
-  "cert_sha256": "89d3b527fedb596979bb4026a37e42147d0447db5b3064b1e13eb7b2cbdb2878",
-  "min_sdk": 26,
-  "min_version_code": 0,
-  "released": "2026-12-21",
-  "notes": [
-   "Change: Ask Meddeb pauses Listen while it listens, so your request is heard over the recitation; Listen goes on after it unless you asked to pause or stop.",
-   "New: Ask Meddeb takes longer requests too: \"pause the playing\", \"stop the music\", \"next one\", \"resume the playing\".",
-   "Fix: Ask Meddeb finds a surah's name when the phone writes it oddly, such as \"alcaf\" for Al-Kahf or \"yaseen\" for Ya-Sin."
-  ]
- }
+ "page_url": "https://karim-53.github.io/Meddeb/download.html"
 }
