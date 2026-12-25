@@ -9,7 +9,8 @@ licence texts are in the folder licenses/ next to this file; each entry names it
 
 Checked on 2026-10-01 for the Android app 0.5, the PC app and the web repository; section 1 and the build
 and test tools updated on 2026-10-17 (0.12) for the website's screenshots; py-fsrs (section 6) added on
-2026-10-25 (0.16) for the Review page.
+2026-10-25 (0.16) for the Review page; QUL's tajweed rule code (section 1) added on 2026-12-25 (0.38) for the
+two tajweed colour sets.
 
 Where a component ships:
 
@@ -106,7 +107,29 @@ Contents
   recite/data/chapters.json: surah names and ayah counts). Web: the tajweed colours in the pictures of
   screenshots/, credited next to them
 - Licence text: none published; the Quran Foundation developer terms above apply.
-- Notes: credit: Quran.com / Quran Foundation. The Meddeb licence grants no right in this data.
+- Notes: credit: Quran.com / Quran Foundation. The Meddeb licence grants no right in this data. The eight colour
+  values of the Simple tajweed set (0.38) are those of the coloured Hafs mushaf font shown on quran.com (QPC V4
+  tajweed, COLRv1), credited to Quran.com / Quran Foundation too. No font file is shipped: only the developer
+  tool tools/tajweed_font_check.py downloads that font, into the git-ignored build/tajweed_font_cache, to measure
+  where its colours go.
+
+### QUL tajweed rule code (ported)
+
+- Version: Quranic Universal Library (QUL), branch main as read on 2026-12-25: lib/tajweed_annotation/letter_token.rb,
+  word_token.rb and service.rb, and WordsUtil#split_chars_with_tashkeel of lib/words_util.rb, translated from Ruby
+  to Python in Meddeb's recite/tajweed_qul.py (no QUL file or package is shipped or installed)
+- SPDX: MIT
+- Copyright: Copyright (c) 2024-present Tarteel, Inc
+- Source: https://github.com/TarteelAI/quranic-universal-library
+- Ships in: Android app (recite/tajweed_qul.py: where the colours of the Detailed tajweed set go, U1.3, 0.38);
+  PC app (the same file); web app (the same file in the engine, from the web app's next export)
+- Licence text: licenses/mit_qul.txt (the repository's LICENSE file, verbatim; the same text is in the docstring of
+  recite/tajweed_qul.py)
+- Notes: credit: Quranic Universal Library (QUL), Tarteel. The colour values of the Detailed tajweed set (0.38) are
+  those of the "tajweed-new" block of the same repository's stylesheet
+  app/assets/stylesheets/shared/tajweed_color_new.scss (MIT, the same licence text), unchanged; the stylesheet
+  itself is not shipped. How Meddeb's reading of the ported code differs from the published one is listed in
+  recite/tajweed_qul.py. This licence covers QUL's code, not its data (next entry).
 
 ### QUL Madani 15-line page layout
 
@@ -862,6 +885,8 @@ notices, and the obligations of the LGPL libraries below, must ship with it.
 - licenses/mit_stacktracejs.txt: error-stack-parser and stackframe bundled in Pyodide (MIT), web app
 - licenses/chaquopy_bootstrap_packages.txt: setuptools, pyelftools and their vendored packages
 - licenses/mit_py_fsrs.txt: py-fsrs (MIT), the FSRS-6 formulas and parameters of recite/fsrs.py
+- licenses/mit_qul.txt: Quranic Universal Library, QUL (MIT): the tajweed rule code ported in
+  recite/tajweed_qul.py, the colour values of the Detailed tajweed set
 - licenses/mpl_2_0.txt: Mozilla Public License 2.0 (Mozilla CA certificates, cacert.pem; Pyodide)
 - licenses/ofl_amiri_quran.txt: Amiri Quran font (SIL OFL 1.1)
 - licenses/ofl_noto_naskh_arabic.txt: Noto Naskh Arabic font (SIL OFL 1.1)

@@ -24,6 +24,8 @@ emscripten_runtime.txt                  Emscripten runtime and musl libc (MIT / 
 mit_stacktracejs.txt                    error-stack-parser and stackframe in Pyodide (MIT), web app
 chaquopy_bootstrap_packages.txt         setuptools, pyelftools and their vendored packages
 mit_py_fsrs.txt                         py-fsrs (MIT): the FSRS-6 formulas and parameters of recite/fsrs.py
+mit_qul.txt                             Quranic Universal Library, QUL (MIT): the tajweed rule code ported in
+                                        recite/tajweed_qul.py, the colour values of the Detailed tajweed set
 mpl_2_0.txt                             Mozilla Public License 2.0 (Mozilla CA certificates, cacert.pem; Pyodide)
 ofl_amiri_quran.txt                     Amiri Quran font (SIL OFL 1.1)
 ofl_noto_naskh_arabic.txt               Noto Naskh Arabic font (SIL OFL 1.1)
