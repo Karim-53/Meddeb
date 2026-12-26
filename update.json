@@ -22,5 +22,28 @@
   "Fix: a word is compared with what was heard more strictly, two swapped words are a mistake, and Meddeb learns from your corrections to raise fewer false alarms.",
   "New: in the car, the voice assistant can ask Meddeb for a surah, your last reading or to start reciting; Settings > Phone > Android Auto explains a missing Meddeb."
  ],
- "page_url": "https://karim-53.github.io/Meddeb/download.html"
+ "page_url": "https://karim-53.github.io/Meddeb/download.html",
+ "beta": {
+  "version_code": 38,
+  "version_name": "0.38",
+  "apk_url": "https://github.com/Karim-53/Meddeb/releases/download/android-v0.38/meddeb_v0.38.apk",
+  "size": 46595617,
+  "sha256": "aaff4522440749be452c324dd69a26b406c1d5fdacc1c7b8d49405fcc7f865b1",
+  "cert_sha256": "89d3b527fedb596979bb4026a37e42147d0447db5b3064b1e13eb7b2cbdb2878",
+  "min_sdk": 26,
+  "min_version_code": 0,
+  "released": "2026-12-26",
+  "notes": [
+   "New: two tajweed colourings to choose in the tour or in Settings > Display: Simple (same colour for similar rules), Detailed (one colour per rule), or no colours.",
+   "New: Help > Tajweed colours explains every colour of your colouring, with examples you can play, and the stop signs.",
+   "Change: Hidden is now Learning: a passage you never recited shows some words in a lighter ink, and when you stay blocked for 20 s the next word shows by itself.",
+   "New: with the microphone off, the New button ends the recitation, saves it and clears the page. Picking another text mode does the same.",
+   "Fix: after a recitation is saved, every page on screen shows the history colours. A mistake is the word in red, never a rectangle.",
+   "Fix: Learning's grey blocks show the history colours (red, orange, green), so you see where you usually slip.",
+   "Change: the lag bar shows only while the microphone listens.",
+   "Fix: Listen: a loop that starts again scrolls to its ayah. If you scroll away the text stays where you put it; Follow brings it back, and so does the reciter when it reaches your screen.",
+   "Fix: Blind: a page opened by a jump during a recitation shows alone, without a column of empty pages.",
+   "Fix: a tip waits for its page to be drawn, stays on its control, and hides while you scroll."
+  ]
+ }
 }
